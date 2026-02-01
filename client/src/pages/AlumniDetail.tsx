@@ -1511,6 +1511,7 @@ export default function AlumniDetail({ alumniId: propAlumniId, embedded = false 
     social: false,
     personal: false,
     activity: false,
+    location: false,
     education: false,
     employment: false,
     training: false,

@@ -105,71 +105,30 @@ export default function AlumniMapClustered({
   const [showListView, setShowListView] = useState(false);
   const [listViewData, setListViewData] = useState<any[]>([]);
 
-  // PHASE 2: Add decision logic (preserving existing behavior)
+  // Cluster click: immediately show list of all alumni in the cluster
   const handleClusterClick = useCallback((clusterId: number, coordinates: [number, number]) => {
-    console.log(`🎯 CLUSTER CLICK TRIGGERED!`, {
-      clusterId,
-      coordinates,
-      hasClusterRef: !!clusterRef.current,
-      hasMapRef: !!mapRef.current,
-      timestamp: Date.now(),
-    });
+    console.log(`🎯 CLUSTER CLICK - showing list view`, { clusterId, coordinates });
 
     if (!clusterRef.current) {
       console.error(`❌ CLUSTER CLICK - no clusterRef`);
       return;
     }
 
-    const originalExpansionZoom = clusterRef.current.getClusterExpansionZoom(clusterId);
+    // Get ALL leaves (alumni) in this cluster, not just immediate children
+    const leaves = clusterRef.current.getLeaves(clusterId, Infinity);
+    console.log(`📋 CLUSTER ALUMNI:`, {
+      clusterId,
+      alumniCount: leaves.length,
+      sample: leaves.slice(0, 5).map((c: any) => ({
+        id: c.properties.id,
+        name: `${c.properties.firstName} ${c.properties.lastName}`,
+        college: c.properties.college,
+      })),
+    });
 
-    // Fixed zoom levels for predictable navigation: National → Regional → State → City → Street  
-    const zoomLevels = [4, 8, 12, 16, 17];
-    const currentZoom = mapRef.current?.getZoom() || 0;
-
-    // Find next zoom level, or use original expansion zoom for final level
-    let expansionZoom = zoomLevels.find((z) => z > currentZoom);
-
-    // If we're at the final zoom level, use the original expansion logic for list view
-    if (!expansionZoom || currentZoom >= 16) {
-      expansionZoom = originalExpansionZoom;
-    }
-
-    console.log(`📈 EXPANSION ZOOM - current: ${currentZoom}, next: ${expansionZoom}, original: ${originalExpansionZoom}`);
-
-    if (mapRef.current && expansionZoom !== undefined) {
-      const maxZoom = mapRef.current.getMaxZoom() ?? 20;
-      const z = Math.min(expansionZoom, maxZoom - 1);
-
-      // PHASE 3: Trigger list view at maximum zoom
-      const isAtMaxZoom = z >= maxZoom - 1 && currentZoom >= maxZoom - 2;
-
-      if (isAtMaxZoom) {
-        console.log(`🎯 MAX ZOOM REACHED - showing list view instead of zooming`);
-
-        // Get children for list view
-        const children = clusterRef.current.getChildren(clusterId);
-        console.log(`📋 CLUSTER CHILDREN:`, {
-          clusterId,
-          childCount: children.length,
-          children: children.map((c: any) => ({
-            id: c.properties.id,
-            name: `${c.properties.firstName} ${c.properties.lastName}`,
-            college: c.properties.college,
-          })),
-        });
-
-        setListViewData(children.map((c: any) => c.properties));
-        setShowListView(true);
-        return;
-      }
-
-      console.log(`🗺️ ZOOMING TO: lat=${coordinates[1]}, lng=${coordinates[0]}, zoom=${z}`);
-
-      mapRef.current.setView([coordinates[1], coordinates[0]], z, {
-        animate: true,
-        duration: 0.5,
-      });
-    }
+    // Show list view immediately instead of zooming
+    setListViewData(leaves.map((c: any) => c.properties));
+    setShowListView(true);
   }, []);
 
   const center: [number, number] = viewMode === "us" ? [37.5, -98.5795] : [20, 0];

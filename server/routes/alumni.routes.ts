@@ -214,20 +214,37 @@ export function registerAlumniRoutes(router: express.Router) {
           
           // Add coordinates to alumni records
           const alumniWithCoords = filteredAlumni.map(a => {
-            let loc = null;
-            if (a.collegeAttending) {
-              loc = resolveToLocation(a.collegeAttending, ctx);
+            let latitude: number | null = null;
+            let longitude: number | null = null;
+            let locationSource: string = "none";
+
+            // Priority 1: Use manual map coordinates if set
+            const hasManualCoords = a.mapLatitude && a.mapLongitude &&
+              Number.isFinite(parseFloat(String(a.mapLatitude))) &&
+              Number.isFinite(parseFloat(String(a.mapLongitude)));
+
+            if (hasManualCoords) {
+              latitude = parseFloat(String(a.mapLatitude));
+              longitude = parseFloat(String(a.mapLongitude));
+              locationSource = a.mapLocationSource || "manual";
+            } else if (a.collegeAttending) {
+              // Priority 2: Resolve from college location
+              const loc = resolveToLocation(a.collegeAttending, ctx);
+              if (hasLocationCoords(loc)) {
+                latitude = parseFloat(String(loc!.latitude));
+                longitude = parseFloat(String(loc!.longitude));
+                locationSource = loc!.source;
+              }
             }
-            
-            const hasLocation = hasLocationCoords(loc);
-            const latitude = hasLocation ? parseFloat(String(loc!.latitude)) : null;
-            const longitude = hasLocation ? parseFloat(String(loc!.longitude)) : null;
-            
+
+            const hasLocation = latitude !== null && longitude !== null;
+
             return {
               ...a,
               latitude,
               longitude,
-              hasLocation
+              hasLocation,
+              locationSource
             };
           });
           
@@ -235,8 +252,12 @@ export function registerAlumniRoutes(router: express.Router) {
           if (geoFilter.type === 'state') {
             const targetStates = new Set(geoFilter.data);
             filteredAlumni = alumniWithCoords.filter(alum => {
+              // Priority 1: Use mapState if explicitly set
+              if (alum.mapState) {
+                return targetStates.has(alum.mapState.toUpperCase());
+              }
+              // Priority 2: Derive state from coordinates
               if (!alum.latitude || !alum.longitude) return false;
-              
               const stateCode = getStateFromCoordinates(alum.latitude, alum.longitude);
               return stateCode ? targetStates.has(stateCode) : false;
             });

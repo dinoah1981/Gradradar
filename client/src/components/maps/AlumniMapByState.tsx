@@ -23,22 +23,35 @@ export default function AlumniMapByState({ data, viewMode }: { data: any[]; view
   // Group alumni by state
   const stateGroups = useMemo(() => {
     const groups: Record<string, any[]> = {};
-    
+
     data.forEach((alumni) => {
-      // Get state from coordinates (more accurate than college names)
-      if (alumni.hasLocation && alumni.latitude && alumni.longitude) {
-        const lat = parseFloat(alumni.latitude);
-        const lng = parseFloat(alumni.longitude);
-        const state = getStateFromCoordinates(lat, lng);
-        
-        if (state && US_STATE_CENTROIDS[state.toUpperCase() as keyof typeof US_STATE_CENTROIDS]) {
-          const stateCode = state.toUpperCase();
-          if (!groups[stateCode]) groups[stateCode] = [];
-          groups[stateCode].push(alumni);
+      let stateCode: string | null = null;
+
+      // Priority 1: Use mapState if explicitly set
+      if (alumni.mapState) {
+        const upperState = alumni.mapState.toUpperCase();
+        if (US_STATE_CENTROIDS[upperState as keyof typeof US_STATE_CENTROIDS]) {
+          stateCode = upperState;
         }
       }
+
+      // Priority 2: Derive state from coordinates
+      if (!stateCode && alumni.hasLocation && alumni.latitude && alumni.longitude) {
+        const lat = parseFloat(alumni.latitude);
+        const lng = parseFloat(alumni.longitude);
+        const derivedState = getStateFromCoordinates(lat, lng);
+
+        if (derivedState && US_STATE_CENTROIDS[derivedState.toUpperCase() as keyof typeof US_STATE_CENTROIDS]) {
+          stateCode = derivedState.toUpperCase();
+        }
+      }
+
+      if (stateCode) {
+        if (!groups[stateCode]) groups[stateCode] = [];
+        groups[stateCode].push(alumni);
+      }
     });
-    
+
     return groups;
   }, [data]);
 

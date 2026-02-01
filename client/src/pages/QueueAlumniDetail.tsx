@@ -430,6 +430,7 @@ export default function QueueAlumniDetail({ alumniId: propAlumniId, embedded = f
     social: false,
     personal: false,
     activity: false,
+    location: false,
     education: false,
     employment: false,
     training: false,

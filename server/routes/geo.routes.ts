@@ -43,15 +43,30 @@ export function registerGeoRoutes(api: Router) {
     
     // Format data for geo map component with simplified location logic
     const locationData = alumni.map(a => {
-      let loc = null;
+      let latNum: number | null = null;
+      let lonNum: number | null = null;
+      let locationSource: string = "none";
 
-      if (a.collegeAttending) {
-        loc = resolveToLocation(a.collegeAttending, ctx);
+      // Priority 1: Use manual map coordinates if set
+      const hasManualCoords = a.mapLatitude && a.mapLongitude &&
+        Number.isFinite(parseFloat(String(a.mapLatitude))) &&
+        Number.isFinite(parseFloat(String(a.mapLongitude)));
+
+      if (hasManualCoords) {
+        latNum = parseFloat(String(a.mapLatitude));
+        lonNum = parseFloat(String(a.mapLongitude));
+        locationSource = a.mapLocationSource || "manual";
+      } else if (a.collegeAttending) {
+        // Priority 2: Resolve from college location
+        const loc = resolveToLocation(a.collegeAttending, ctx);
+        if (hasLocationCoords(loc)) {
+          latNum = parseFloat(String(loc!.latitude));
+          lonNum = parseFloat(String(loc!.longitude));
+          locationSource = loc!.source;
+        }
       }
 
-      const hasLocation = hasLocationCoords(loc);
-      const latNum = hasLocation ? parseFloat(String(loc!.latitude)) : null;
-      const lonNum = hasLocation ? parseFloat(String(loc!.longitude)) : null;
+      const hasLocation = latNum !== null && lonNum !== null;
 
       return {
         id: a.id,
@@ -67,7 +82,11 @@ export function registerGeoRoutes(api: Router) {
         hasLocation,
         latitude: latNum,
         longitude: lonNum,
-        locationSource: loc?.source || "none"
+        locationSource,
+        // Include map override fields for UI
+        mapAddress: a.mapAddress || null,
+        mapCity: a.mapCity || null,
+        mapState: a.mapState || null,
       };
     });
     

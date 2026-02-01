@@ -4,24 +4,24 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { 
-  Phone, 
-  Mail, 
-  Instagram, 
-  Twitter, 
-  Hash, 
-  Linkedin, 
-  Users, 
-  Home, 
-  User, 
-  MapPin, 
-  Building2, 
-  Calendar, 
-  FileText, 
+import {
+  Phone,
+  Mail,
+  Instagram,
+  Twitter,
+  Hash,
+  Linkedin,
+  Users,
+  Home,
+  User,
+  MapPin,
+  Building2,
+  Calendar,
+  FileText,
   History,
   ChevronDown,
   ChevronRight,
-  AlertTriangle
+  AlertTriangle,
 } from "lucide-react";
 import type { Alumni } from "@shared/schema";
 import { calculateLastContactDate } from "../utils/contactRecency";
@@ -38,8 +38,9 @@ interface OverviewTabProps {
     social: boolean;
     personal: boolean;
     activity: boolean;
+    location: boolean;
   };
-  onToggleSection: (section: 'contact' | 'social' | 'personal' | 'activity') => void;
+  onToggleSection: (section: 'contact' | 'social' | 'personal' | 'activity' | 'location') => void;
 }
 
 // Phone formatting utility
@@ -508,8 +509,8 @@ export function OverviewTab({
                 <InlineTextField
                   value={alumnus.lastContactDate ?? ''}
                   placeholder={
-                    alumnus.lastContactDate 
-                      ? '' 
+                    alumnus.lastContactDate
+                      ? ''
                       : (() => {
                           const computedDate = calculateLastContactDate(alumnus, []);
                           return computedDate ? `Computed: ${computedDate.toISOString().split('T')[0]}` : 'Click to add date';
@@ -528,6 +529,278 @@ export function OverviewTab({
                   onSave={createSaveHandler('needsFollowUp')}
                   fieldLabel="Follow-up Required"
                 />
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Current Address */}
+      <div className="border border-gray-200 rounded-lg">
+        <button
+          onClick={() => onToggleSection('location')}
+          className="w-full px-6 py-4 flex items-center justify-between bg-gray-50 hover:bg-gray-100 transition-colors rounded-t-lg"
+        >
+          <div className="flex items-center space-x-3">
+            <MapPin className="h-5 w-5 text-gray-600" />
+            <span className="font-medium text-gray-900">Current Address</span>
+            {alumnus.mapLocationSource === 'manual' && (
+              <span className="text-xs text-blue-600 bg-blue-50 px-2 py-0.5 rounded">(Custom)</span>
+            )}
+          </div>
+          {expandedSections.location ? (
+            <ChevronDown className="h-5 w-5 text-gray-400" />
+          ) : (
+            <ChevronRight className="h-5 w-5 text-gray-400" />
+          )}
+        </button>
+        {expandedSections.location && (
+          <div className="p-6 border-t border-gray-200 bg-white min-h-[200px]">
+            <div className="text-xs text-gray-500 mb-4">
+              Where this alumni currently lives. Defaults to college address if not set.
+            </div>
+            <div className="space-y-4">
+              <div className="flex items-center space-x-3">
+                <MapPin className="h-5 w-5 text-gray-400" />
+                <span className="text-sm text-gray-600">Address:</span>
+                <InlineTextField
+                  value={alumnus.mapAddress}
+                  onSave={async (value) => {
+                    await updateAlumniMutation.mutateAsync({ field: 'mapAddress', value });
+                    if (value) {
+                      await updateAlumniMutation.mutateAsync({ field: 'mapLocationSource', value: 'manual' });
+                    }
+                  }}
+                  fieldLabel="Street Address"
+                  placeholder="Enter street address"
+                />
+              </div>
+              <div className="flex items-center space-x-3">
+                <Building2 className="h-5 w-5 text-gray-400" />
+                <span className="text-sm text-gray-600">City:</span>
+                <InlineTextField
+                  value={alumnus.mapCity}
+                  onSave={async (value) => {
+                    await updateAlumniMutation.mutateAsync({ field: 'mapCity', value });
+                    if (value) {
+                      await updateAlumniMutation.mutateAsync({ field: 'mapLocationSource', value: 'manual' });
+                    }
+                  }}
+                  fieldLabel="City"
+                  placeholder="Enter city"
+                />
+              </div>
+              <div className="flex items-center space-x-3">
+                <MapPin className="h-5 w-5 text-gray-400" />
+                <span className="text-sm text-gray-600">State:</span>
+                <InlineSelectField
+                  value={alumnus.mapState}
+                  options={[
+                    { value: 'AL', label: 'Alabama' },
+                    { value: 'AK', label: 'Alaska' },
+                    { value: 'AZ', label: 'Arizona' },
+                    { value: 'AR', label: 'Arkansas' },
+                    { value: 'CA', label: 'California' },
+                    { value: 'CO', label: 'Colorado' },
+                    { value: 'CT', label: 'Connecticut' },
+                    { value: 'DE', label: 'Delaware' },
+                    { value: 'FL', label: 'Florida' },
+                    { value: 'GA', label: 'Georgia' },
+                    { value: 'HI', label: 'Hawaii' },
+                    { value: 'ID', label: 'Idaho' },
+                    { value: 'IL', label: 'Illinois' },
+                    { value: 'IN', label: 'Indiana' },
+                    { value: 'IA', label: 'Iowa' },
+                    { value: 'KS', label: 'Kansas' },
+                    { value: 'KY', label: 'Kentucky' },
+                    { value: 'LA', label: 'Louisiana' },
+                    { value: 'ME', label: 'Maine' },
+                    { value: 'MD', label: 'Maryland' },
+                    { value: 'MA', label: 'Massachusetts' },
+                    { value: 'MI', label: 'Michigan' },
+                    { value: 'MN', label: 'Minnesota' },
+                    { value: 'MS', label: 'Mississippi' },
+                    { value: 'MO', label: 'Missouri' },
+                    { value: 'MT', label: 'Montana' },
+                    { value: 'NE', label: 'Nebraska' },
+                    { value: 'NV', label: 'Nevada' },
+                    { value: 'NH', label: 'New Hampshire' },
+                    { value: 'NJ', label: 'New Jersey' },
+                    { value: 'NM', label: 'New Mexico' },
+                    { value: 'NY', label: 'New York' },
+                    { value: 'NC', label: 'North Carolina' },
+                    { value: 'ND', label: 'North Dakota' },
+                    { value: 'OH', label: 'Ohio' },
+                    { value: 'OK', label: 'Oklahoma' },
+                    { value: 'OR', label: 'Oregon' },
+                    { value: 'PA', label: 'Pennsylvania' },
+                    { value: 'RI', label: 'Rhode Island' },
+                    { value: 'SC', label: 'South Carolina' },
+                    { value: 'SD', label: 'South Dakota' },
+                    { value: 'TN', label: 'Tennessee' },
+                    { value: 'TX', label: 'Texas' },
+                    { value: 'UT', label: 'Utah' },
+                    { value: 'VT', label: 'Vermont' },
+                    { value: 'VA', label: 'Virginia' },
+                    { value: 'WA', label: 'Washington' },
+                    { value: 'WV', label: 'West Virginia' },
+                    { value: 'WI', label: 'Wisconsin' },
+                    { value: 'WY', label: 'Wyoming' },
+                    { value: 'DC', label: 'Washington D.C.' },
+                  ]}
+                  onSave={async (value) => {
+                    await updateAlumniMutation.mutateAsync({ field: 'mapState', value });
+                    if (value) {
+                      await updateAlumniMutation.mutateAsync({ field: 'mapLocationSource', value: 'manual' });
+                    }
+                  }}
+                  fieldLabel="State"
+                  placeholder="Select state"
+                />
+              </div>
+              <div className="flex items-center space-x-3">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="text-sm text-gray-600 cursor-help">Coordinates:</span>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>Optional: Latitude and longitude for precise map placement.</p>
+                  </TooltipContent>
+                </Tooltip>
+                <div className="flex items-center gap-2">
+                  <InlineTextField
+                    value={alumnus.mapLatitude}
+                    onSave={async (value) => {
+                      await updateAlumniMutation.mutateAsync({ field: 'mapLatitude', value });
+                      if (value) {
+                        await updateAlumniMutation.mutateAsync({ field: 'mapLocationSource', value: 'manual' });
+                      }
+                    }}
+                    fieldLabel="Latitude"
+                    placeholder="Lat"
+                    fieldType="number"
+                  />
+                  <span className="text-gray-400">,</span>
+                  <InlineTextField
+                    value={alumnus.mapLongitude}
+                    onSave={async (value) => {
+                      await updateAlumniMutation.mutateAsync({ field: 'mapLongitude', value });
+                      if (value) {
+                        await updateAlumniMutation.mutateAsync({ field: 'mapLocationSource', value: 'manual' });
+                      }
+                    }}
+                    fieldLabel="Longitude"
+                    placeholder="Lng"
+                    fieldType="number"
+                  />
+                </div>
+              </div>
+              {alumnus.mapLocationSource === 'manual' && (
+                <div className="pt-2">
+                  <button
+                    onClick={async () => {
+                      await updateAlumniMutation.mutateAsync({ field: 'mapAddress', value: null });
+                      await updateAlumniMutation.mutateAsync({ field: 'mapCity', value: null });
+                      await updateAlumniMutation.mutateAsync({ field: 'mapState', value: null });
+                      await updateAlumniMutation.mutateAsync({ field: 'mapLatitude', value: null });
+                      await updateAlumniMutation.mutateAsync({ field: 'mapLongitude', value: null });
+                      await updateAlumniMutation.mutateAsync({ field: 'mapLocationSource', value: 'college' });
+                    }}
+                    className="text-xs text-red-600 hover:text-red-800 underline"
+                  >
+                    Reset to college location
+                  </button>
+                </div>
+              )}
+
+              {/* Parent Address - separate section */}
+              <div className="border-t border-gray-200 mt-4 pt-4">
+                <div className="text-xs text-gray-500 mb-3 font-medium">Parent/Guardian Address</div>
+                <div className="space-y-4">
+                  <div className="flex items-center space-x-3">
+                    <Home className="h-5 w-5 text-gray-400" />
+                    <span className="text-sm text-gray-600">Address:</span>
+                    <InlineTextField
+                      value={alumnus.parentAddress}
+                      onSave={createSaveHandler('parentAddress')}
+                      fieldLabel="Parent Address"
+                      placeholder="Enter parent's street address"
+                    />
+                  </div>
+                  <div className="flex items-center space-x-3">
+                    <Building2 className="h-5 w-5 text-gray-400" />
+                    <span className="text-sm text-gray-600">City:</span>
+                    <InlineTextField
+                      value={alumnus.parentCity}
+                      onSave={createSaveHandler('parentCity')}
+                      fieldLabel="Parent City"
+                      placeholder="Enter city"
+                    />
+                  </div>
+                  <div className="flex items-center space-x-3">
+                    <MapPin className="h-5 w-5 text-gray-400" />
+                    <span className="text-sm text-gray-600">State:</span>
+                    <InlineSelectField
+                      value={alumnus.parentState}
+                      options={[
+                        { value: 'AL', label: 'Alabama' },
+                        { value: 'AK', label: 'Alaska' },
+                        { value: 'AZ', label: 'Arizona' },
+                        { value: 'AR', label: 'Arkansas' },
+                        { value: 'CA', label: 'California' },
+                        { value: 'CO', label: 'Colorado' },
+                        { value: 'CT', label: 'Connecticut' },
+                        { value: 'DE', label: 'Delaware' },
+                        { value: 'FL', label: 'Florida' },
+                        { value: 'GA', label: 'Georgia' },
+                        { value: 'HI', label: 'Hawaii' },
+                        { value: 'ID', label: 'Idaho' },
+                        { value: 'IL', label: 'Illinois' },
+                        { value: 'IN', label: 'Indiana' },
+                        { value: 'IA', label: 'Iowa' },
+                        { value: 'KS', label: 'Kansas' },
+                        { value: 'KY', label: 'Kentucky' },
+                        { value: 'LA', label: 'Louisiana' },
+                        { value: 'ME', label: 'Maine' },
+                        { value: 'MD', label: 'Maryland' },
+                        { value: 'MA', label: 'Massachusetts' },
+                        { value: 'MI', label: 'Michigan' },
+                        { value: 'MN', label: 'Minnesota' },
+                        { value: 'MS', label: 'Mississippi' },
+                        { value: 'MO', label: 'Missouri' },
+                        { value: 'MT', label: 'Montana' },
+                        { value: 'NE', label: 'Nebraska' },
+                        { value: 'NV', label: 'Nevada' },
+                        { value: 'NH', label: 'New Hampshire' },
+                        { value: 'NJ', label: 'New Jersey' },
+                        { value: 'NM', label: 'New Mexico' },
+                        { value: 'NY', label: 'New York' },
+                        { value: 'NC', label: 'North Carolina' },
+                        { value: 'ND', label: 'North Dakota' },
+                        { value: 'OH', label: 'Ohio' },
+                        { value: 'OK', label: 'Oklahoma' },
+                        { value: 'OR', label: 'Oregon' },
+                        { value: 'PA', label: 'Pennsylvania' },
+                        { value: 'RI', label: 'Rhode Island' },
+                        { value: 'SC', label: 'South Carolina' },
+                        { value: 'SD', label: 'South Dakota' },
+                        { value: 'TN', label: 'Tennessee' },
+                        { value: 'TX', label: 'Texas' },
+                        { value: 'UT', label: 'Utah' },
+                        { value: 'VT', label: 'Vermont' },
+                        { value: 'VA', label: 'Virginia' },
+                        { value: 'WA', label: 'Washington' },
+                        { value: 'WV', label: 'West Virginia' },
+                        { value: 'WI', label: 'Wisconsin' },
+                        { value: 'WY', label: 'Wyoming' },
+                        { value: 'DC', label: 'Washington D.C.' },
+                      ]}
+                      onSave={createSaveHandler('parentState')}
+                      fieldLabel="Parent State"
+                      placeholder="Select state"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           </div>

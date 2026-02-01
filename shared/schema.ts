@@ -220,13 +220,26 @@ export const alumni = pgTable("alumni", {
   needsFollowUp: boolean("needs_follow_up").default(false),
   flaggedForOutreach: boolean("flagged_for_outreach").default(false),
   reminderDate: date("reminder_date"),
-  
+
   // Contact Queue Management
   pinned: boolean("pinned").default(false),
   snoozedUntil: date("snoozed_until"),
   doNotContact: boolean("do_not_contact").default(false),
   queueSkippedUntil: date("queue_skipped_until"),
-  
+
+  // Map Location Override (defaults to college location, but can be manually set)
+  mapAddress: text("map_address"), // Full address string for display
+  mapCity: text("map_city"),
+  mapState: text("map_state"), // State code (e.g., "NY", "CA")
+  mapLatitude: text("map_latitude"), // Latitude for map pin
+  mapLongitude: text("map_longitude"), // Longitude for map pin
+  mapLocationSource: text("map_location_source").default("college"), // "college", "manual", "employer"
+
+  // Parent Address (for reference only, does not affect map)
+  parentAddress: text("parent_address"),
+  parentCity: text("parent_city"),
+  parentState: text("parent_state"),
+
   isArchived: boolean("is_archived").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
